@@ -1,6 +1,6 @@
 .pvforecast {
     width: 400px;
-    color: #fff;
+    color: #999;
     font-family: "Roboto", sans-serif;
 }
 
@@ -15,7 +15,7 @@
 */
 
 .pv-card {
-
+/*
     background: rgba(
         255,
         255,
@@ -29,10 +29,10 @@
         255,
         0.08
     );
-
+*/
     border-radius: 16px;
 
-    padding: 16px 18px;
+    padding: 1px 1px;
 
     box-sizing: border-box;
 }
@@ -67,12 +67,12 @@
 
 .pv-title .fa {
     font-weight: 300;
-    color: #dcdcdc;
+    color: #999;
 }
 
 .pv-provider {
     font-size: 14px;
-    color: #8c8c8c;
+    color: #666;
 }
 
 /* Today / Tomorrow */
@@ -85,7 +85,7 @@
 }
 
 .pv-label {
-    color: #e6e6e6;
+    color: #999;
     font-size: 17px;
     text-align: left;
 }
@@ -95,6 +95,7 @@
     font-size: 17px;
     font-weight: 500;
     white-space: nowrap;
+    color: #fff;
 }
 
 .pv-bar {
@@ -125,20 +126,22 @@
     align-items: center;
     gap: 10px;
     text-align: left;
+    color: #999;
 }
 
-.pv-peak-label {
-    color: #cfcfcf;
+.pv-peak-left .pv-icon{
+    color: #999;
 }
 
 .pv-peak-value {
     font-weight: 600;
     font-size: 19px;
     text-align: center;
+    color: #fff;
 }
 
 .pv-peak-time {
-    color: #9a9a9a;
+    color: #999;
     font-size: 16px;
     text-align: right;
     white-space: nowrap;
@@ -167,10 +170,11 @@
 .pv-stat-left .pv-icon {
     width: 28px;
     font-size: 20px;
+    color: #999;
 }
 
 .pv-stat-label {
-    color: #cfcfcf;
+    color: #999;
     font-size: 17px;
 }
 
@@ -205,10 +209,11 @@
 .pv-live-icon {
     font-size: 20px;
     width: 36px;
+    color: #999;
 }
 
 .pv-live-label {
-    color: #bdbdbd;
+    
     font-size: 16px;
     margin-bottom: 2px;
 }
@@ -231,4 +236,3 @@
 
     .pv-stat-value { font-size: 20px; }
     .pv-live-value { font-size: 20px; }
-}
