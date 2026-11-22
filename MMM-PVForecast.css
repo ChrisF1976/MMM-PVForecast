@@ -4,11 +4,36 @@
     font-family: "Roboto", sans-serif;
 }
 
+/*
 .pv-card {
     background: #0b0b0b;
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 16px;
     padding: 18px 20px;
+    box-sizing: border-box;
+}
+*/
+
+.pv-card {
+
+    background: rgba(
+        255,
+        255,
+        255,
+        0.03
+    );
+
+    border: 1px solid rgba(
+        255,
+        255,
+        255,
+        0.08
+    );
+
+    border-radius: 16px;
+
+    padding: 16px 18px;
+
     box-sizing: border-box;
 }
 
@@ -29,7 +54,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 18px;
+    margin-bottom: 10px;
 }
 
 .pv-title {
@@ -37,7 +62,7 @@
     font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 }
 
 .pv-title .fa {
@@ -55,8 +80,8 @@
     display: grid;
     grid-template-columns: 110px 1fr 90px;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: 8px;
+    margin-bottom: 8px;
 }
 
 .pv-label {
@@ -90,8 +115,8 @@
     display: grid;
     grid-template-columns: 110px 1fr 90px;
     align-items: center;
-    gap: 12px;
-    margin-top: 6px;
+    gap: 8px;
+    margin-top: 0px;
     font-size: 17px;
 }
 
@@ -122,7 +147,7 @@
 .pv-separator {
     height: 1px;
     background: rgba(255,255,255,0.14);
-    margin: 18px 0;
+    margin: 8px 0;
 }
 
 /* Actual / Expected / Delta */
@@ -136,7 +161,7 @@
 .pv-stat-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
 }
 
 .pv-stat-left .pv-icon {
@@ -150,7 +175,7 @@
 }
 
 .pv-stat-value {
-    font-size: 26px;
+    font-size: 20px;
     font-weight: 600;
     color: #fff;
 }
@@ -167,7 +192,7 @@
 .pv-live-card {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     padding: 4px 8px;
     text-align: left;
 }
@@ -178,7 +203,7 @@
 }
 
 .pv-live-icon {
-    font-size: 30px;
+    font-size: 20px;
     width: 36px;
 }
 
@@ -189,7 +214,7 @@
 }
 
 .pv-live-value {
-    font-size: 30px;
+    font-size: 20px;
     font-weight: 600;
     color: #fff;
     line-height: 1.1;
@@ -204,6 +229,6 @@
         grid-template-columns: 90px 1fr 80px;
     }
 
-    .pv-stat-value { font-size: 22px; }
-    .pv-live-value { font-size: 24px; }
+    .pv-stat-value { font-size: 20px; }
+    .pv-live-value { font-size: 20px; }
 }
