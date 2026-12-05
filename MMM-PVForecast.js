@@ -7,6 +7,12 @@ Module.register("MMM-PVForecast", {
         // Zeilen "PV Jetzt" und "Akku" anzeigen (nur mit Fronius)
         showLiveData: true,
 
+        // Maßstab der Balken (voller Balken = "guter Tag").
+        // "auto" = wolkenloser Tag für das aktuelle Datum, berechnet aus
+        //          latitude und arrays (passt sich der Jahreszeit an)
+        // Zahl   = fester Wert in kWh, z. B. 55
+        maxDailyYield: "auto",
+
         // Zeitfenster (Serverzeit), in dem Forecast-APIs abgerufen werden.
         // false = rund um die Uhr
         activeHours: {
@@ -107,6 +113,123 @@ Module.register("MMM-PVForecast", {
         return "fa-battery-empty";
     },
 
+    //
+    // Ertrag eines wolkenlosen Tages (kWh) für das angegebene Datum.
+    // Einfaches Clear-Sky-Modell (Meinel) + isotrope Transposition auf
+    // die Modulebene jedes Arrays, Performance Ratio 0.85.
+    //
+    clearSkyYield(date) {
+
+        const lat = Number(this.config.latitude);
+        const arrays = Array.isArray(this.config.arrays)
+            ? this.config.arrays
+            : [];
+
+        if (!isFinite(lat) || arrays.length === 0) {
+
+            return 0;
+        }
+
+        const rad = Math.PI / 180;
+
+        const start = new Date(date.getFullYear(), 0, 0);
+        const dayOfYear = Math.floor((date - start) / 86400000);
+
+        const decl =
+            23.45 * rad * Math.sin(2 * Math.PI * (284 + dayOfYear) / 365);
+
+        const phi = lat * rad;
+
+        const stepMin = 10;
+        const dtHours = stepMin / 60;
+
+        const performanceRatio = 0.85;
+        const albedo = 0.2;
+
+        let total = 0;
+
+        for (let m = 0; m < 24 * 60; m += stepMin) {
+
+            // Stundenwinkel in wahrer Sonnenzeit (Mittag = 0)
+            const hourAngle = ((m + stepMin / 2) / 60 - 12) * 15 * rad;
+
+            const sinElev =
+                Math.sin(phi) * Math.sin(decl)
+                + Math.cos(phi) * Math.cos(decl) * Math.cos(hourAngle);
+
+            if (sinElev <= 0) {
+
+                continue;
+            }
+
+            const elev = Math.asin(sinElev);
+            const elevDeg = elev / rad;
+
+            // Sonnenazimut, 0 = Nord, 180 = Süd
+            const cosAz =
+                (Math.sin(decl) - sinElev * Math.sin(phi))
+                / (Math.cos(elev) * Math.cos(phi));
+
+            let sunAz = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+
+            if (hourAngle > 0) {
+
+                sunAz = 2 * Math.PI - sunAz;
+            }
+
+            const airMass =
+                1 / (sinElev + 0.50572 * Math.pow(elevDeg + 6.07995, -1.6364));
+
+            const dni = 1353 * Math.pow(0.7, Math.pow(airMass, 0.678));
+            const dhi = 0.1 * dni;
+            const ghi = dni * sinElev + dhi;
+
+            for (const a of arrays) {
+
+                const kwp = Number(a.peakPower) || 0;
+                const tilt = (Number(a.tilt) || 0) * rad;
+                const az = (a.azimuth !== undefined ? Number(a.azimuth) : 180) * rad;
+
+                const cosAoi =
+                    sinElev * Math.cos(tilt)
+                    + Math.cos(elev) * Math.sin(tilt) * Math.cos(sunAz - az);
+
+                const poa =
+                    dni * Math.max(0, cosAoi)
+                    + dhi * (1 + Math.cos(tilt)) / 2
+                    + ghi * albedo * (1 - Math.cos(tilt)) / 2;
+
+                total += poa / 1000 * kwp * performanceRatio * dtHours;
+            }
+        }
+
+        return total;
+    },
+
+    // Wert in kWh, der einem vollen Balken entspricht
+    barScale() {
+
+        const fixed = Number(this.config.maxDailyYield);
+
+        if (isFinite(fixed) && fixed > 0) {
+
+            return fixed;
+        }
+
+        const key = new Date().toDateString();
+
+        if (this.scaleCache && this.scaleCache.key === key) {
+
+            return this.scaleCache.value;
+        }
+
+        const value = this.clearSkyYield(new Date());
+
+        this.scaleCache = { key, value };
+
+        return value;
+    },
+
     getDom() {
 
         const wrapper =
@@ -137,18 +260,21 @@ Module.register("MMM-PVForecast", {
                     ? "Open-Meteo"
                     : "Forecast.Solar";
 
-        const maxForecast =
-            Math.max(
-                f.today,
-                f.tomorrow,
-                1
-            );
+        // Voller Balken = guter (wolkenloser) Tag zur aktuellen Jahreszeit.
+        // Ohne Anlagendaten: Fallback auf den größeren der beiden Werte.
+        const scale =
+            this.barScale()
+            || Math.max(f.today, f.tomorrow, 1);
 
-        const todayWidth =
-            (f.today / maxForecast) * 100;
+        const pct = (v) =>
+            Math.max(0, Math.min(100, (v / scale) * 100));
 
-        const tomorrowWidth =
-            (f.tomorrow / maxForecast) * 100;
+        const todayWidth = pct(f.today);
+        const tomorrowWidth = pct(f.tomorrow);
+
+        // Fortschritt heute: tatsächlicher Ertrag (nur mit Fronius)
+        const actualWidth =
+            f.hasFronius ? pct(f.actualYield || 0) : 0;
 
         // deltaPercent ist bisher das Verhaeltnis Ist/Soll in % (100 = exakt).
         // Anzeige als echte Abweichung: -12.0 % bzw. +44.2 %
@@ -187,10 +313,21 @@ Module.register("MMM-PVForecast", {
                 <div class="pv-label">Today</div>
 
                 <div class="pv-bar">
-                    <div
-                        class="pv-bar-fill"
-                        style="width:${todayWidth}%;"
-                    ></div>
+                    ${f.hasFronius ? `
+                        <div
+                            class="pv-bar-fill pv-bar-forecast"
+                            style="width:${todayWidth}%;"
+                        ></div>
+                        <div
+                            class="pv-bar-fill pv-bar-actual"
+                            style="width:${actualWidth}%;"
+                        ></div>
+                    ` : `
+                        <div
+                            class="pv-bar-fill"
+                            style="width:${todayWidth}%;"
+                        ></div>
+                    `}
                 </div>
 
                 <div class="pv-value">

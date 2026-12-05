@@ -221,6 +221,27 @@ Example configuration:
 
 ---
 
+## Forecast Bars
+
+The bars for **Today** and **Tomorrow** use a seasonal scale:
+a full bar equals the yield of a **clear-sky day at the current date**,
+calculated from `latitude` and `arrays` (tilt, azimuth, peakPower).
+
+- Bar length = how good the day is compared to a sunny day of this season
+- With Fronius, the Today bar has two layers:
+  - light green = today's forecast
+  - solid green = actual yield so far (progress)
+
+Use a fixed scale instead (kWh for a full bar):
+
+```js
+maxDailyYield: 55
+```
+
+Default: `maxDailyYield: "auto"`. Without `latitude`/`arrays` the bars fall back to relative scaling (larger value = full bar).
+
+---
+
 ## PV Arrays
 
 Array orientation uses standard compass directions:

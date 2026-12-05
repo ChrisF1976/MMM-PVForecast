@@ -2,6 +2,16 @@
 
 ## Changelog
 
+### v1.5.2
+
+#### Changed
+
+- Forecast bars now use a seasonal scale: a full bar equals a clear-sky day at the current date (calculated from location and PV arrays)
+- Today bar shows progress: actual yield (solid) on top of today's forecast (light)
+- New option `maxDailyYield` (`"auto"` or fixed kWh value)
+
+---
+
 ### v1.5.1
 
 #### Added
