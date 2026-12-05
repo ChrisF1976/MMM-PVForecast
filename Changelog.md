@@ -2,6 +2,15 @@
 
 ## Changelog
 
+### v1.5.3
+
+#### Added
+
+- New option `performanceRatio` (default 0.85) to tune the seasonal bar scale to your system
+- README: detailed description of the seasonal forecast bars
+
+---
+
 ### v1.5.2
 
 #### Changed

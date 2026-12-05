@@ -58,6 +58,18 @@ The display continues to work even if one provider becomes temporarily unavailab
 
 ---
 
+### Seasonal Forecast Bars
+
+The Today and Tomorrow bars are scaled against a **clear-sky day for the current date**, calculated automatically from your location and PV arrays.
+
+- Visible from across the room: long bar = good PV day for this time of year
+- The Today bar fills up with the actual yield during the day (Fronius)
+- No fixed values to maintain: the scale adapts every day, summer and winter
+
+See [Forecast Bars](#forecast-bars) for details.
+
+---
+
 ### Fronius GEN24 Integration
 
 Supported values:
@@ -215,6 +227,10 @@ Example configuration:
 	            host: "192.168.178.134",
 	        	},			
 		    showLiveData: true,   // false = "PV Jetzt" und "Akku" ausblenden
+
+	        // Balken-Maßstab (optional)
+	        // maxDailyYield: "auto",    // "auto" = wolkenloser Tag am aktuellen Datum, oder fester Wert in kWh
+	        // performanceRatio: 0.85,   // nur bei "auto": Verlustfaktor der Anlage (0.75 - 0.90)
     },
 },
 ```
@@ -223,14 +239,54 @@ Example configuration:
 
 ## Forecast Bars
 
-The bars for **Today** and **Tomorrow** use a seasonal scale:
-a full bar equals the yield of a **clear-sky day at the current date**,
-calculated from `latitude` and `arrays` (tilt, azimuth, peakPower).
+The bars for **Today** and **Tomorrow** use a **seasonal scale**: a full bar equals the yield your system would produce on a **clear-sky day at the current date**. The value is calculated automatically from `latitude` and `arrays` (tilt, azimuth, peakPower) – no lookup tables, no API calls.
 
-- Bar length = how good the day is compared to a sunny day of this season
-- With Fronius, the Today bar has two layers:
-  - light green = today's forecast
-  - solid green = actual yield so far (progress)
+### Reading the bars
+
+```text
+Today     ████████████░░░░░░░░       light = forecast, solid = actual so far
+Tomorrow  ██████                     forecast for tomorrow
+```
+
+- **Bar length** = how good the day is compared to a sunny day at this time of year
+- **Solid part of the Today bar** = actual yield so far (Fronius only), so you can see the progress of the day
+- **Today vs. Tomorrow** = both use the same scale and can be compared directly
+
+A forecast of 10 kWh fills half the bar in December, but only a sixth of it in June.
+
+### How the scale is calculated
+
+Once per day the module simulates a cloudless day in 10-minute steps:
+
+1. **Sun position** from latitude and date (elevation and direction)
+2. **Clear-sky irradiance**: the lower the sun, the longer its path through the atmosphere (Meinel model, plus diffuse sky light)
+3. **Irradiance on each array** using its `tilt` and `azimuth` (direct, diffuse and ground-reflected light)
+4. **Energy**: irradiance × `peakPower` × `performanceRatio`
+
+The sum of all steps is the full-bar value. Example for 8.8 kWp, south, 40° tilt at 52° N:
+
+| Month | Full bar |
+|---|---|
+| Dec | ~18 kWh |
+| Jan / Nov | ~22 kWh |
+| Feb / Oct | ~34 kWh |
+| Mar / Sep | ~46 kWh |
+| Apr / Aug | ~55 kWh |
+| May – Jul | ~60 kWh |
+
+Altitude, shading and module temperature are not taken into account.
+
+### Options
+
+```js
+// Default: seasonal scale
+maxDailyYield: "auto",
+
+// Loss factor of the system (inverter, heat, cables, soiling).
+// Lower it if the bars are rarely full on sunny days,
+// raise it if they are full too often. Typical: 0.75 - 0.90
+performanceRatio: 0.85,
+```
 
 Use a fixed scale instead (kWh for a full bar):
 
@@ -238,7 +294,7 @@ Use a fixed scale instead (kWh for a full bar):
 maxDailyYield: 55
 ```
 
-Default: `maxDailyYield: "auto"`. Without `latitude`/`arrays` the bars fall back to relative scaling (larger value = full bar).
+Without `latitude`/`arrays` the bars fall back to relative scaling (larger value = full bar).
 
 ---
 

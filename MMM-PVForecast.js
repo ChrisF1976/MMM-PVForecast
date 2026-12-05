@@ -13,6 +13,12 @@ Module.register("MMM-PVForecast", {
         // Zahl   = fester Wert in kWh, z. B. 55
         maxDailyYield: "auto",
 
+        // Nur bei maxDailyYield "auto": Anteil der Sonneneinstrahlung, der
+        // nach Verlusten (Wechselrichter, Wärme, Kabel, Verschmutzung) als
+        // Strom ankommt. Höher = längerer Maßstab = kürzere Balken.
+        // Typisch 0.75 - 0.90
+        performanceRatio: 0.85,
+
         // Zeitfenster (Serverzeit), in dem Forecast-APIs abgerufen werden.
         // false = rund um die Uhr
         activeHours: {
@@ -116,7 +122,7 @@ Module.register("MMM-PVForecast", {
     //
     // Ertrag eines wolkenlosen Tages (kWh) für das angegebene Datum.
     // Einfaches Clear-Sky-Modell (Meinel) + isotrope Transposition auf
-    // die Modulebene jedes Arrays, Performance Ratio 0.85.
+    // die Modulebene jedes Arrays, Performance Ratio aus der Config.
     //
     clearSkyYield(date) {
 
@@ -143,7 +149,10 @@ Module.register("MMM-PVForecast", {
         const stepMin = 10;
         const dtHours = stepMin / 60;
 
-        const performanceRatio = 0.85;
+        const pr = Number(this.config.performanceRatio);
+
+        const performanceRatio =
+            isFinite(pr) && pr > 0 ? pr : 0.85;
         const albedo = 0.2;
 
         let total = 0;
